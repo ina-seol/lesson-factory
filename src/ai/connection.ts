@@ -14,5 +14,5 @@ export function setConnection(endpoint:string,token:string){
 export function clearConnection(){localStorage.removeItem(connectionKey);localStorage.removeItem(legacyEndpointKey);memory={endpoint:'',accessToken:''};}
 export function getAIRequestTarget():{url:string;headers:Record<string,string>}{
  const c=getConnection();if(c.endpoint){if(!c.accessToken)throw new Error('설정에서 AI 서버 접속 암호를 입력하고 연결 설정을 저장해 주세요.');return {url:new URL('/api/ai',c.endpoint).href,headers:{'Content-Type':'application/json',Authorization:'Bearer '+c.accessToken}};}
- if(typeof window!=='undefined'&&window.location.hostname.endsWith('.github.io'))throw new Error('설정에서 Groq 서버 주소와 접속 암호를 등록해 주세요.');return {url:'/api/ai',headers:{'Content-Type':'application/json'}};
+ if(typeof window!=='undefined'&&window.location.hostname.endsWith('.github.io'))throw new Error('설정에서 AI 서버 주소와 접속 암호를 등록해 주세요.');return {url:'/api/ai',headers:{'Content-Type':'application/json'}};
 }

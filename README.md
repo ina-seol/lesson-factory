@@ -108,7 +108,7 @@ AI_MODEL=your-available-json-capable-model
 ## GitHub Pages 실행
 https://ina-seol.github.io/lesson-factory/ 에서 로그인 없이 사용합니다.
 `npm run build:pages`는 기존 React 앱으로 정적 배포 파일 `index.html`, `pages-assets/`를 생성합니다. 해당 파일과 `.nojekyll`을 main에 함께 커밋하면 기존 main/root Pages 설정이 배포합니다. 원본은 `src/`, 진입점은 `src/pages-main.tsx`, 설정은 `vite.pages.config.ts`입니다.
-Pages는 서버 API를 실행할 수 없습니다. 설정의 Groq 서버 연결에 별도 Worker 주소를 등록하면 실제 AI를 사용할 수 있습니다. Groq 키를 GitHub 저장소, 브라우저 또는 Pages 빌드 환경변수에 넣지 마세요. 실제 AI는 별도 보호된 서버 API를 연결해야 합니다.
+Pages는 서버 API를 실행할 수 없습니다. 설정의 AI 서버 및 모델에 별도 Worker 주소를 등록하면 실제 AI를 사용할 수 있습니다. Groq 키를 GitHub 저장소, 브라우저 또는 Pages 빌드 환경변수에 넣지 마세요. 실제 AI는 별도 보호된 서버 API를 연결해야 합니다.
 주소별 브라우저 저장소가 분리되므로 기존 Sites 수업은 JSON 백업 후 Pages에서 불러오세요.
 
 
@@ -121,7 +121,7 @@ npx wrangler secret put APP_ACCESS_TOKEN --config api-worker/wrangler.jsonc
 npx wrangler deploy --config api-worker/wrangler.jsonc
 ```
 `AI_API_KEY`는 Groq 키입니다. `APP_ACCESS_TOKEN`은 별도로 만든 24자 이상의 임의 접속 암호입니다. 둘을 동일하게 설정하지 마세요.
-3. GitHub Pages 앱 → 설정 → Groq 서버 연결: 배포 결과의 workers.dev 주소와 APP_ACCESS_TOKEN 입력 → 연결 설정 저장 → 실제 AI 연결 선택.
+3. GitHub Pages 앱 → 설정 → AI 서버 및 모델: 배포 결과의 workers.dev 주소와 APP_ACCESS_TOKEN 입력 → 연결 설정 저장 → 실제 AI 연결 선택.
 접속 암호와 서버 주소는 개인 브라우저의 LocalStorage에 저장해 새로고침·재접속 후에도 유지합니다. 설정의 `저장된 연결 삭제`로 제거할 수 있습니다. 연결 설정은 수업 JSON 백업에서 제외됩니다. Groq 키는 계속 서버에만 보관하며 앱에 입력하지 않습니다.
 기본 모델은 openai/gpt-oss-120b이며 계정의 모델 권한에 맞게 Worker 환경변수 AI_MODEL을 수정할 수 있습니다.
 서버는 지정 출처 CORS와 접속 암호를 검사합니다. 출처 검사는 인증을 대신하지 않습니다. 암호를 가진 사용자만 이용하도록 관리하세요. V1에는 사용자별 사용량 제한이나 다중 사용자 인증이 없습니다.
@@ -166,3 +166,15 @@ GitHub Pages 정적 번들과 Cloudflare API Worker를 모두 최신 커밋으�
 ### 단원 문장 드릴과 칠판형 화면
 **수업 진행 → 단원의 기본 문장**에서 표현을 선택하면 단원 단어로 교체할 문장과 활용형이 채워집니다. `drawing a picture`처럼 구 단위로 수정할 수 있고, 묻는 말도 저장됩니다. 기존 수업의 수동 수정값은 유지하므로 새 제안을 적용하려면 기본 문장을 선택하세요.
 수업 시작 후 **3단계 말하기**에서 함께 따라 말하기 → 바꿀 말과 빈 문장 틀 → 짝 대화 순으로 연습합니다. 단계 바로가기, 이전 단어, 예시 답 공개를 지원합니다. 자동 제안은 제한된 어휘 규칙이므로 낯선 동사·불규칙형·단원별 의미는 직접 수정해 주세요. 웹 작업 공간은 검정/크림 칠판 테마이며 인쇄와 PPT의 자료 테마는 별도입니다.
+
+
+## OpenRouter 무료 모델
+
+교사용 설정의 **AI 서버 및 모델**에서 생성 경로와 무료 모델 우선순위를 고릅니다. **OpenRouter 무료 모델만**은 무료 목록에서 선택합니다. **기본 모델 우선 · 실패 시 무료 모델**은 관리자가 정한 기본 모델로 시작합니다. 기본 모델에는 비용이 발생할 수 있습니다. 기본 모델의 일시적 장애 또는 모델별 제한 뒤에 시도하는 후보는 모두 무료입니다.
+
+- 서버 배포에는 `OPENROUTER_API_KEY`를 환경 비밀값으로 저장합니다. 별도 Pages Worker에서는 `npx wrangler secret put OPENROUTER_API_KEY --config api-worker/wrangler.jsonc`로 등록할 수 있습니다. Pages 설정에는 기존 Worker 주소와 서버 접속 암호를 사용합니다.
+- 관리자는 `OPENROUTER_FREE_PRIORITY`에 선호하는 무료 모델 ID를 쉼표로 구분해 적습니다. 실행 시점의 무료 목록에 있는 ID만 사용합니다. `OPENROUTER_PRIMARY_MODEL`은 기본 모델 우선 모드의 선택 사항입니다. 비워 두면 기존 AI_API_KEY와 AI_MODEL 연결을 먼저 사용합니다.
+- 공개 모델 목록은 시작 시 확인하며 캐시는 15분입니다. 설정의 새로고침 버튼으로 즉시 다시 받을 수 있습니다. 무료 후보에는 입력·출력 가격이 모두 0이면서 텍스트 입출력을 지원하는 모델을 사용합니다. 요청에도 비용 상한 0을 전달합니다. [모델 목록](https://openrouter.ai/api/v1/models) · [가격 상한](https://openrouter.ai/docs/guides/routing/provider-selection)
+- 이미지 입력, 컨텍스트, JSON·구조화 출력 지원 여부를 설정에서 확인할 수 있습니다. 무료 자동 선택기를 허용하면 `openrouter/free`도 후보가 되며 생성 뒤 실제 응답 모델을 표시합니다. [무료 라우터](https://openrouter.ai/docs/guides/routing/routers/free-router)
+- 인증, 잔액, 계정 전체 한도, 범위가 불분명한 속도 제한은 즉시 중단합니다. 모델별 혼잡이나 일시 장애에는 다른 무료 모델을 시도합니다. 한 번에 최대 3개 모델, JSON 수정 요청을 포함해 최대 4회 호출합니다. [OpenRouter 한도](https://openrouter.ai/docs/api/reference/limits)
+- 시도 기록과 최근 생성 요청은 해당 교사 탭에 보관합니다. 중단한 요청은 24시간 동안 설정에서 재시도할 수 있습니다. 성공한 재시도 결과는 원래 화면에서 같은 자료를 만들 때 적용됩니다. 학생 명단, 포인트, 아바타, 학생 응답은 AI 요청 스키마에 포함되지 않습니다. OpenRouter 수업안 생성은 교사 메모도 제외합니다.
