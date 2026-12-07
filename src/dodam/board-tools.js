@@ -74,7 +74,7 @@
         @media(max-width:820px){.dd-board .pz-layout{grid-template-columns:1fr}.dd-board .pz-grid{width:min(100%,52vh)}}
       </style>`;
       if(finished) {
-        host.innerHTML=style+`<div class="db-card"><p class="db-prompt">${entries.length}개 단어를 모두 완성했어요!</p><div class="db-actions">${btn("pz-reset","다시 하기",'class="primary"')}${btn("close","수업으로 돌아가기")}</div></div>`;
+        host.innerHTML=style+`<div class="db-card"><p class="db-prompt">${entries.length}개 단어를 모두 완성했어요!</p><div class="db-actions">${btn("pz-reset","다시 하기",'class="primary"')}${btn("award","포인트 지급")}${btn("close","수업으로 돌아가기")}</div></div>`;
         return;
       }
       const currentPath=isCross?pathOf(e):[];
@@ -165,7 +165,7 @@
     const dlg = document.createElement("dialog");
     dlg.className = "dd-board";
     dlg.setAttribute("aria-label", names[kind]);
-    dlg.innerHTML = `<style>${css}</style><div class="db-head"><div><small>${esc(lesson.title)}</small><strong>${names[kind]}</strong></div><div class="db-actions">${document.fullscreenEnabled ? btn("full","전체 화면") : ""}${btn("close","수업으로 돌아가기")}</div></div><div class="db-host"></div>`;
+    dlg.innerHTML = `<style>${css}</style><div class="db-head"><div><small>${esc(lesson.title)}</small><strong>${names[kind]}</strong></div><div class="db-actions">${document.fullscreenEnabled ? btn("full","전체 화면") : ""}${btn("award","포인트 지급")}${btn("close","수업으로 돌아가기")}</div></div><div class="db-host"></div>`;
     document.body.append(dlg);
     const previousFocus = document.activeElement;
     const host = dlg.querySelector(".db-host");
@@ -299,6 +299,7 @@
     dlg.addEventListener("click", e => {
       const b = e.target.closest("[data-do]"); if (!b || b.disabled) return;
       const a = b.dataset.do;
+      if (a === "award") { window.dispatchEvent(new CustomEvent("dodam:award",{detail:{reason:names[kind]}})); return; }
       if (a === "close") return close();
       if (a === "full") {
         const toggle = document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();

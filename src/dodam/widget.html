@@ -834,7 +834,7 @@ body {
         </div>
         <div id="groupDrawResult" class="draw-result">READY</div>
         <div class="draw-actions">
-          <button id="drawGroupBtn" class="pixel-btn pixel-cut" type="button">다음 모둠 뽑기</button>
+          <button id="drawGroupBtn" class="pixel-btn pixel-cut" type="button">다음 모둠 뽑기</button><button class="pixel-btn pixel-cut" data-award-draw="group" type="button">모둠 포인트</button>
           <button id="resetGroupDrawBtn" class="pixel-btn pixel-cut" type="button">초기화</button>
         </div>
       </section>
@@ -849,7 +849,7 @@ body {
         </div>
         <div id="studentDrawResult" class="draw-result student-result">READY</div>
         <div class="draw-actions">
-          <button id="drawStudentBtn" class="pixel-btn pixel-cut" type="button">학생 뽑기</button>
+          <button id="drawStudentBtn" class="pixel-btn pixel-cut" type="button">학생 뽑기</button><button class="pixel-btn pixel-cut" data-award-draw="student" type="button">발표 포인트</button>
           <button id="resetStudentDrawBtn" class="pixel-btn pixel-cut" type="button">학생 초기화</button>
           <button id="closeRandomPickerBtn" class="pixel-btn pixel-cut" type="button">닫기</button>
         </div>
@@ -1243,7 +1243,21 @@ body {
     updateWorkspaceRandom('READY');
   }
 
-  function getStudentDrawState(cls = getCurrentClass()){
+  let lastPickedStudent, lastPickedGroup;
+  function drawClass(){
+    const cls=window.dodamClassroom?.current();
+    return cls?{id:'roster:'+cls.id,title:cls.title,names:cls.students.map(s=>s.label),roster:cls}:getCurrentClass();
+  }
+  window.addEventListener('dodam:class',()=>{renderStudentDraw();updateWorkspaceRandom(els.studentDrawResult.textContent||'READY');});
+  document.addEventListener('click',e=>{
+    const target=e.target.closest('[data-award-draw]');if(!target||!window.dodamClassroom)return;
+    const cls=window.dodamClassroom.current();
+    const pick=lastPickedStudent;
+    if(target.dataset.awardDraw==='student' && pick?.classId===cls?.id && pick){
+      window.dodamClassroom.award('랜덤 발표',cls.id,[pick.studentId]);
+    }else window.dodamClassroom.award(target.dataset.awardDraw==='student'?'랜덤 발표':(lastPickedGroup||'')+'모둠 활동',cls?.id);
+  });
+  function getStudentDrawState(cls = drawClass()){
     if(!persisted.studentDrawState) persisted.studentDrawState = {};
     const names = cls.names.filter(Boolean);
     const valid = new Set(names);
@@ -1261,7 +1275,7 @@ body {
   }
 
   function renderStudentDraw(){
-    const cls = getCurrentClass();
+    const cls = drawClass();
     const drawState = getStudentDrawState(cls);
     els.studentDrawClass.textContent = `${cls.title} · 중복 없이 한 번씩`;
     els.studentDrawStatus.textContent = `${drawState.remaining.length}명 남음 · ${drawState.drawn.length}명 뽑음`;
@@ -1274,7 +1288,8 @@ body {
 
   function resetStudentDraw(){
     if(state.isDrawing) return;
-    const cls = getCurrentClass();
+    lastPickedStudent=null;
+    const cls = drawClass();
     persisted.studentDrawState[cls.id] = {remaining:[...cls.names.filter(Boolean)], drawn:[]};
     savePersisted();
     els.studentDrawResult.textContent = 'READY';
@@ -1313,6 +1328,7 @@ body {
       ticks++;
       if(ticks >= 18){
         clearInterval(spin);
+        lastPickedGroup=finalGroup;
         state.groupDrawn.push(finalGroup);
         els.groupDrawResult.textContent = `${finalGroup}모둠`;
         renderGroupDraw();
@@ -1326,7 +1342,7 @@ body {
 
   function drawStudent(){
     if(state.isDrawing) return;
-    const cls = getCurrentClass();
+    const cls = drawClass();
     const drawState = getStudentDrawState(cls);
     const names = drawState.remaining;
     if(!cls.names.length){ showToast('현재 반 명단을 먼저 입력해 주세요.'); return; }
@@ -1347,6 +1363,7 @@ body {
         drawState.remaining = drawState.remaining.filter(name => name !== finalName);
         drawState.drawn.push(finalName);
         savePersisted();
+        lastPickedStudent=cls.roster?{classId:cls.roster.id,studentId:cls.roster.students.find(s=>s.label===finalName)?.id}:null;
         els.studentDrawResult.textContent = finalName;
         state.isDrawing = false;
         renderStudentDraw();
@@ -2249,7 +2266,7 @@ body {
     document.querySelectorAll('.workspace-random-result').forEach(el => { el.textContent = value; });
     const drawState = getStudentDrawState();
     document.querySelectorAll('.workspace-random-meta').forEach(el => {
-      el.textContent = `${getCurrentClass().title} · 학생 ${drawState.remaining.length}명 남음 · 모둠 ${state.groupDrawn.length}/6`;
+      el.textContent = `${drawClass().title} · 학생 ${drawState.remaining.length}명 남음 · 모둠 ${state.groupDrawn.length}/6`;
     });
     document.querySelectorAll('.workspace-draw-student').forEach(btn => {
       btn.disabled = state.isDrawing || drawState.remaining.length === 0;
@@ -2300,7 +2317,7 @@ body {
       <div class="workspace-random-result">READY</div>
       <div class="workspace-random-actions">
         <button class="pixel-btn pixel-cut workspace-draw-student" type="button">학생 뽑기</button>
-        <button class="pixel-btn pixel-cut workspace-draw-group" type="button">모둠 뽑기</button>
+        <button class="pixel-btn pixel-cut workspace-draw-group" type="button">모둠 뽑기</button><button class="pixel-btn pixel-cut" data-award-draw="student">발표 포인트</button><button class="pixel-btn pixel-cut" data-award-draw="group">모둠 포인트</button>
         <button class="pixel-btn pixel-cut workspace-reset-student" type="button">학생 초기화</button>
       </div>`;
     panel.querySelector('.workspace-draw-student').addEventListener('click', drawStudent);
