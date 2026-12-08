@@ -53,11 +53,28 @@ function randomize(style:AvatarStyle,options:{previous?:AvatarConfig;locks?:Avat
   const counts=styleChoices[style];
   for(const key of slots)config.parts[key]=(options.previous?.parts[key]||0)%Math.max(1,counts[key].length);
   for(let attempt=0;attempt<64;attempt++){
-    const random=crypto.getRandomValues(new Uint32Array(slots.length));
-    unlocked.forEach((o,i)=>{
-      const optional=o.key==='accessory'||o.key==='headwear';
-      config.parts[o.key]=optional && random[i]%5<2 ? 0 : random[i]%o.choices.length;
-    });
+    const roll=(n:number)=>crypto.getRandomValues(new Uint32Array(1))[0]%n;
+    const pick=(pool:number[])=>pool[roll(pool.length)];
+    const changeable=new Set(unlocked.map(o=>o.key));
+    const set=(slot:AvatarSlot,value:number)=>{if(changeable.has(slot))config.parts[slot]=value;};
+    for(const option of unlocked)set(option.key,roll(option.choices.length));
+    // Match warm, cool and botanical accents to the outfit already on the character.
+    const palettes=[
+      {hair:[0,1,5,7],bg:[1,6,11]}, {hair:[0,1,3,6],bg:[2,7,10]},
+      {hair:[0,2,4,5],bg:[3,5,8]}, {hair:[0,1,2,7],bg:[4,6,9]}
+    ];
+    const family=[0,1,2,3,1,1,0,3,2,3][config.parts.outfit%10];
+    const palette=palettes[family];
+    set('hairColor',pick(palette.hair));
+    set('background',pick(palette.bg));
+    if(style==='rpg'){
+      set('face',pick([1,1,2,3,4,5,5,5,6,7,8,10,10,11]));
+      set('headwear',roll(100)<62?0:pick([[2,6,10,11],[3,4,6,12],[4,5,8,9],[1,6,7,12]][family]));
+      set('accessory',roll(100)<(config.parts.headwear?88:60)?0:pick([1,2,4,5,9,9,10]));
+    }else{
+      if(roll(100)<65)set('headwear',0);
+      if(roll(100)<70)set('accessory',0);
+    }
     if(!used.has(signature(config)))return config;
   }
   // Find an available combination deterministically even for a nearly filled locked selection.
@@ -106,5 +123,3 @@ function render(c:AvatarConfig):string {
   cache.set(key,url);return url;
 }
 export const avatarProvider={randomize,render,customize,getOptions,serialize:(c:AvatarConfig)=>JSON.stringify(c),restore};
-
-
