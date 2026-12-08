@@ -7,11 +7,26 @@ import './roster.css';
 type Run=(operation:()=>void,notice?:string)=>boolean;
 type Modal='classes'|'register'|'student'|'history'|'backup'|'display'|null;
 const nameOrder=(a:Student,b:Student)=>a.number-b.number;
+function mapleImage(c:AvatarConfig){
+  const p=c.parts, skin=[0,1,2,3,4][p.skin]||0;
+  const hairs=[30000,30020,30030,30040,30050,30100,30110,30120,31000,31010,31020,31030,31040,31050,31100,31110];
+  const faces=[0,1,2,4,5,6,7,8,9,10,11,12];
+  const items=[2000+skin,12000+skin,(p.gender?21000:20000)+faces[p.face],hairs[p.hair]+p.hairColor];
+  const accessory=[0,1022000,1022001,1022002,1022003,1022004,1022005,1022006,1012000,1032000,1022007][p.accessory];
+  if(accessory)items.push(accessory);
+  const equipment=items.map(itemId=>JSON.stringify({itemId,region:'GMS',version:'83'})).join(',');
+  return 'https://maplestory.io/api/character/'+encodeURIComponent(equipment)+'/stand1/0';
+}
 function Portrait({value}:{value:AvatarConfig}){
   const src=useMemo(()=>avatarProvider.render(value),[value]);
+  const remote=value.style==='maple'?mapleImage(value):'';
+  const [failed,setFailed]=useState('');
+  if(remote&&remote!==failed)return <span className="rr-portrait rr-maple-crop"><img loading="lazy" src={remote} referrerPolicy="no-referrer" draggable={false} alt="" onError={()=>setFailed(remote)}/></span>;
   return <img className="rr-portrait" src={src} draggable={false} alt=""/>;
 }
 const StudentCard=memo(function StudentCard({student,chosen,rank,room,manage,toggle,award,edit}:{student:Student;chosen:boolean;rank:number;room:Pick<Classroom,'hidePoints'|'hideRanks'>;manage:boolean;toggle:()=>void;award:(n:number)=>void;edit:()=>void}){
+  const [zoom,setZoom]=useState(false);
+  useEffect(()=>{if(zoom){const t=window.setTimeout(()=>setZoom(false),5000);return()=>window.clearTimeout(t);}},[zoom]);
   const [pulse,setPulse]=useState('');
   const last=useRef(student.points);
   useEffect(()=>{
@@ -22,11 +37,12 @@ const StudentCard=memo(function StudentCard({student,chosen,rank,room,manage,tog
     return ()=>window.clearTimeout(timer);
   },[student.points]);
   return <article className={'rr-student '+pulse+(chosen?' selected':'')}>
-    <button type="button" className="rr-select" aria-label={student.number+'번 '+student.name+' 선택'} aria-pressed={chosen} onClick={toggle}>
+    <div className="rr-select">
       <span className="rr-cardtop"><span>{student.number}번</span><span className="rr-indicators">{student.locked?'🔒 ':''}<i>{chosen?'✓':''}</i></span></span>
-      <Portrait value={student.avatar}/><strong className="rr-name">{student.name}</strong>
+      <button className="rr-face-hit" aria-label={student.name+' 캐릭터 크게 보기'} onClick={()=>setZoom(true)}><Portrait value={student.avatar}/></button><button className="rr-name rr-select-name" aria-label={student.name+' 선택'} aria-pressed={chosen} onClick={toggle}>{student.name}</button>
       {(!room.hidePoints||!room.hideRanks)&&<span className="rr-indicators">{!room.hidePoints&&<b>{student.points} P</b>}{!room.hideRanks&&<span>{rank}위</span>}</span>}
-    </button>
+    </div>
+    {zoom&&<Dialog label={student.name+' · 캐릭터'} close={()=>setZoom(false)}><div className="rr-face-large" onClick={()=>setZoom(false)}><Portrait value={student.avatar}/></div></Dialog>}
     <div className="rr-cardbar"><button aria-label={student.name+' 10점 차감'} onClick={()=>award(-10)}>−10</button>{manage&&<button aria-label={student.name+' 학생 편집'} onClick={edit}>편집</button>}<button aria-label={student.name+' 10점 지급'} onClick={()=>award(10)}>+10</button></div>
   </article>;
 });
