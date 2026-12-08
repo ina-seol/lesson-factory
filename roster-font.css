@@ -1,0 +1,4 @@
+/* Use the classroom widget typeface throughout roster screens and native controls. */
+.dd-shell .rr-main, .dd-shell .rr-main *, dialog.rr-dialog, dialog.rr-dialog * {
+  font-family: 'Escoredream', 'Malgun Gothic', system-ui, sans-serif;
+}
