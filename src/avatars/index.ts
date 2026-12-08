@@ -4,11 +4,11 @@ import * as adventurer from '@dicebear/adventurer';
 import layers from './lpc-layers.json';
 import credits from './lpc-credits.json';
 
-export type AvatarStyle = 'rpg' | 'pixel' | 'adventurer';
+export type AvatarStyle = 'rpg' | 'pixel' | 'adventurer' | 'maple';
 export type AvatarSlot = 'skin' | 'hair' | 'hairColor' | 'face' | 'outfit' | 'headwear' | 'accessory' | 'background' | 'gender';
 export type AvatarConfig = {version:1; seed:string; style:AvatarStyle; parts:Record<AvatarSlot,number>};
 export const avatarStyles: {id:AvatarStyle;label:string}[] = [
-  {id:'rpg', label:'도트 모험가 · 얼굴'}, {id:'pixel', label:'픽셀 아트 · 얼굴'}, {id:'adventurer', label:'일러스트 · 얼굴'}
+  {id:'maple',label:'메이플스토리 · 온라인 얼굴'}, {id:'rpg', label:'도트 모험가 · 얼굴'}, {id:'pixel', label:'픽셀 아트 · 얼굴'}, {id:'adventurer', label:'일러스트 · 얼굴'}
 ];
 const bg = ['efe6db','dbe9f3','f8dfdc','e2e7f7','e6e7d0','e3d9ef','d2ebe1','faeec9','e4e3ef','dae8c8','f2deea','d4e8eb'];
 const skin = ['f8dabe','f2c59d','e4af81','c8946d','af8060'];
@@ -29,7 +29,7 @@ const rpgChoices:Record<AvatarSlot,string[]>={
   background:['모래','하늘','살구','연보라','올리브','라일락','민트','버터','안개','새싹','장미','물빛']
 };
 const styleChoices:Record<AvatarStyle,Record<AvatarSlot,string[]>>={
-  rpg:rpgChoices,
+  maple:rpgChoices, rpg:rpgChoices,
   pixel:{...rpgChoices,hair:numbered('헤어',16),face:numbered('표정',12),outfit:numbered('상의',20),headwear:['없음',...numbered('모자',10)],accessory:['없음',...numbered('안경',10)]},
   adventurer:{...rpgChoices,hair:numbered('헤어',16),face:numbered('표정',12),outfit:[],headwear:[],accessory:['없음',...numbered('안경',5),...numbered('귀걸이',6)]}
 };
@@ -93,7 +93,7 @@ function render(c:AvatarConfig):string {
   const key=signature(c);const cached=cache.get(key); if(cached)return cached;
   const p=c.parts;
   let url:string;
-  if(c.style==='rpg'){
+  if(c.style==='rpg'||c.style==='maple'){
     const ordered=[layers.base[p.skin],layers.face[p.face][p.skin],layers.hair[p.hair][p.hairColor],layers.accessory[p.accessory-1]];
     const imgs=ordered.filter(Boolean).map(png=>'<image width="64" height="64" href="data:image/png;base64,'+png+'"/>').join('');
     const svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="17 13 30 30" shape-rendering="crispEdges" style="image-rendering:pixelated"><rect x="0" y="0" width="64" height="70" fill="#'+bg[3]+'"/>'+imgs+'</svg>';

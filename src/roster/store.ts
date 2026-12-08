@@ -4,7 +4,7 @@ import {createId} from '../model/id';
 import {avatarProvider, type AvatarConfig, type AvatarSlot, type AvatarStyle} from '../avatars';
 
 const slots = z.enum(['skin','hair','hairColor','face','outfit','headwear','accessory','background','gender']);
-const styles = z.enum(['rpg','pixel','adventurer']);
+const styles = z.enum(['rpg','pixel','adventurer','maple']);
 const avatar = z.unknown().transform((value,ctx):AvatarConfig => {
   const restored=avatarProvider.restore(value);
   if (!restored) {ctx.addIssue({code:'custom',message:'캐릭터 데이터가 올바르지 않습니다.'});return z.NEVER;}
