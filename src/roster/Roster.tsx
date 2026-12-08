@@ -13,6 +13,8 @@ function mapleImage(c:AvatarConfig){
   const faces=[0,1,2,4,5,6,7,8,9,10,11,12];
   const items=[2000+skin,12000+skin,(p.gender?21000:20000)+faces[p.face],hairs[p.hair]+p.hairColor];
   const accessory=[0,1022000,1022001,1022002,1022003,1022004,1022005,1022006,1012000,1032000,1022007][p.accessory];
+  const outfits=[1050000,1050001,1050002,1050003,1050004,1051000,1051001,1051002];
+  items.push(outfits[p.outfit%outfits.length],1072001);
   if(accessory)items.push(accessory);
   const equipment=items.map(itemId=>JSON.stringify({itemId,region:'GMS',version:'83'})).join(',');
   return 'https://maplestory.io/api/character/'+encodeURIComponent(equipment)+'/stand1/0';

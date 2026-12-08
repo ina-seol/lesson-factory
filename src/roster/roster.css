@@ -50,5 +50,5 @@
 
 
 .rr-maple-crop{display:inline-block;overflow:hidden;aspect-ratio:1;border-radius:18%;background:#eee9fa;position:relative}
-.rr-maple-crop img{position:absolute;top:2%;left:0;width:100%;height:155%;object-fit:contain;object-position:center top;image-rendering:pixelated}
+.rr-maple-crop img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:center;image-rendering:pixelated}
 .rr-workspace .rr-face-hit,.rr-workspace .rr-select-name{display:grid;place-items:center;background:transparent;border:0;padding:0;min-height:0}.rr-workspace .rr-select-name{min-height:32px;width:100%;font-weight:700}.rr-face-large{display:grid;place-items:center;padding:1rem}.rr-face-large .rr-portrait{width:min(50vh,72vw);height:min(50vh,72vw);image-rendering:pixelated}
