@@ -34,3 +34,10 @@ jobs:
         run: pnpm run build
       - name: Verify GitHub Pages bundle
         run: pnpm run build:pages && git diff --exit-code -- index.html pages-assets
+      - name: Retain the Linux-built Pages bundle for verification
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: linux-pages-preview
+          path: site-pages/
+          retention-days: 1
