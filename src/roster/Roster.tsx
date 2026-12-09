@@ -2,6 +2,8 @@
 import {memo,useEffect,useLayoutEffect,useMemo,useRef,useState,type ReactNode} from 'react';
 import {avatarProvider,avatarStyles,type AvatarConfig,type AvatarStyle} from '../avatars';
 import {rosterActions as actions,rosterIssue,useRoster,type Classroom,type Student} from './store';
+import {growth} from './growth';
+import type {RosterEvent} from './store';
 import './roster.css';
 
 type Run=(operation:()=>void,notice?:string)=>boolean;
@@ -26,9 +28,17 @@ function Portrait({value}:{value:AvatarConfig}){
   if(remote&&remote!==failed)return <span className="rr-portrait rr-maple-crop"><img loading="lazy" src={remote} referrerPolicy="no-referrer" draggable={false} alt="" onError={()=>setFailed(remote)}/></span>;
   return <img className="rr-portrait" src={src} draggable={false} alt=""/>;
 }
-const StudentCard=memo(function StudentCard({student,chosen,rank,room,manage,toggle,award,edit}:{student:Student;chosen:boolean;rank:number;room:Pick<Classroom,'hidePoints'|'hideRanks'>;manage:boolean;toggle:()=>void;award:(n:number)=>void;edit:()=>void}){
+const StudentCard=memo(function StudentCard({student,chosen,rank,room,manage,toggle,award,edit}:{student:Student;chosen:boolean;rank:number;room:Pick<Classroom,'hidePoints'|'hideRanks'|'hideLevels'>;manage:boolean;toggle:()=>void;award:(n:number)=>void;edit:()=>void}){
   const [zoom,setZoom]=useState(false);
   useEffect(()=>{if(zoom){const t=window.setTimeout(()=>setZoom(false),5000);return()=>window.clearTimeout(t);}},[zoom]);
+  const g=growth(student.points);
+  const [float,setFloat]=useState<{id:string;n:number}|null>(null);
+  useEffect(()=>{
+   if(room.hidePoints)return;
+   let timer:ReturnType<typeof setTimeout>;
+   const earned=(raw:Event)=>{const e=(raw as CustomEvent<RosterEvent>).detail,c=e.changes.find(x=>x.studentId===student.id);if(c){setFloat({id:e.id,n:c.after-c.before});clearTimeout(timer);timer=setTimeout(()=>setFloat(null),850);}};
+   window.addEventListener('dodam:earned',earned);return()=>{clearTimeout(timer);window.removeEventListener('dodam:earned',earned)};
+  },[student.id,room.hidePoints]);
   const [pulse,setPulse]=useState('');
   const last=useRef(student.points);
   useEffect(()=>{
@@ -38,11 +48,12 @@ const StudentCard=memo(function StudentCard({student,chosen,rank,room,manage,tog
     const timer=window.setTimeout(()=>setPulse(''),420);
     return ()=>window.clearTimeout(timer);
   },[student.points]);
-  return <article className={'rr-student '+pulse+(chosen?' selected':'')}>
-    <div className="rr-select">
-      <span className="rr-cardtop"><span>{student.number}번</span><span className="rr-indicators">{student.locked?'🔒 ':''}<i>{chosen?'✓':''}</i></span></span>
+  return <article style={room.hideLevels?undefined:{'--level-color':g.color} as React.CSSProperties} className={'rr-student '+pulse+(chosen?' selected':'')}>
+    {float&&!room.hidePoints&&<b key={float.id} className="growth-float">+{float.n} P</b>}<div className="rr-select">
+      <span className="rr-cardtop"><span>{student.number}번</span>{!room.hideLevels&&<small className="growth-badge">Lv.{g.level} {g.title}</small>}<span className="rr-indicators">{student.locked?'🔒 ':''}<i>{chosen?'✓':''}</i></span></span>
       <button className="rr-face-hit" aria-label={student.name+' 캐릭터 크게 보기'} onClick={()=>setZoom(true)}><Portrait value={student.avatar}/></button><button className="rr-name rr-select-name" aria-label={student.name+' 선택'} aria-pressed={chosen} onClick={toggle}>{student.name}</button>
       {(!room.hidePoints||!room.hideRanks)&&<span className="rr-indicators">{!room.hidePoints&&<b>{student.points} P</b>}{!room.hideRanks&&<span>{rank}위</span>}</span>}
+      {!room.hideLevels&&<div className="growth-line"><span><i style={{width:(100*g.progress)+'%'}}/></span><small>{g.remaining?(room.hidePoints?'다음 레벨':g.remaining+' P 남음'):'MAX LEVEL'}</small></div>}
     </div>
     {zoom&&<Dialog label={student.name+' · 캐릭터'} close={()=>setZoom(false)}><div className="rr-face-large" onClick={()=>setZoom(false)}><Portrait value={student.avatar}/></div></Dialog>}
     <div className="rr-cardbar"><button aria-label={student.name+' 10점 차감'} onClick={()=>award(-10)}>−10</button>{manage&&<button aria-label={student.name+' 학생 편집'} onClick={edit}>편집</button>}<button aria-label={student.name+' 10점 지급'} onClick={()=>award(10)}>+10</button></div>
@@ -155,7 +166,7 @@ function ClassView({room}:{room:Classroom}){
       {modal==='register'&&<Registration room={room} run={run}/>}
       {modal==='student'&&student&&<StudentSettings s={student} c={room} run={run} close={close}/>}
       {modal==='display'&&<><label className="rr-check"><input type="checkbox" checked={room.hidePoints} onChange={()=>run(()=>actions.privacy(room.id,{hidePoints:!room.hidePoints}))}/>학생 카드에서 점수 숨기기</label>
-      <label className="rr-check"><input type="checkbox" checked={room.hideRanks} onChange={()=>run(()=>actions.privacy(room.id,{hideRanks:!room.hideRanks}))}/>학생 카드에서 순위 숨기기</label></>}
+      <label className="rr-check"><input type="checkbox" checked={room.hideRanks} onChange={()=>run(()=>actions.privacy(room.id,{hideRanks:!room.hideRanks}))}/>학생 카드에서 순위 숨기기</label><label className="rr-check"><input type="checkbox" checked={!!room.hideLevels} onChange={()=>run(()=>actions.privacy(room.id,{hideLevels:!room.hideLevels}))}/>레벨·칭호 숨기기</label><label className="rr-check"><input type="checkbox" checked={!!room.levelSound} onChange={()=>run(()=>actions.privacy(room.id,{levelSound:!room.levelSound}))}/>레벨업 효과음</label></>}
       {modal==='history'&&<><div className="rr-row"><button disabled={!events.some(e=>!e.undone)} onClick={()=>run(()=>actions.undo(room.id),'마지막 변경을 취소했어요.')}>마지막 변경 취소</button>
       <button className="rr-danger" disabled={!room.students.some(s=>s.points>0)} onClick={()=>{if(window.confirm(room.name+' 학생 전체의 포인트를 0으로 초기화할까요?'))run(()=>actions.reset(room.id),'학급 포인트를 초기화했어요.');}}>학급 전체 점수 초기화</button></div>
       {!events.length?<p>아직 포인트 기록이 없습니다.</p>:<ol className="rr-history">{events.map(e=><li key={e.id}><strong>{e.detail}{e.undone?' · 취소됨':''}</strong><small>{new Date(e.at).toLocaleString('ko-KR')}</small>

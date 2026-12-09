@@ -19,7 +19,7 @@ const studentSchema=z.object({
 });
 const classSchema=z.object({
   id,name:z.string().trim().min(1).max(80),students:z.array(studentSchema),
-  style:styles,scoreRanges:z.array(integer),hidePoints:z.boolean(),hideRanks:z.boolean()
+  style:styles,scoreRanges:z.array(integer),hidePoints:z.boolean(),hideRanks:z.boolean(),hideLevels:z.boolean().optional(),levelSound:z.boolean().optional()
 });
 const eventSchema=z.object({
   id,classId:id,at:z.string().datetime(),type:z.enum(['award','reset']),detail:z.string().max(300),
@@ -111,7 +111,7 @@ function latest(){
 function modify(classId:string,fn:(room:Classroom,data:RosterState)=>RosterState|undefined){
   const data=latest(),room=data.classes.find(c=>c.id===classId);
   if(!room)throw new Error('학급을 찾을 수 없습니다.');
-  const next=fn(room,data);if(next)commit(next);
+  const next=fn(room,data);if(next)commit(next);return next;
 }
 function replace(data:RosterState,room:Classroom):RosterState{
   return {...data,classes:data.classes.map(c=>c.id===room.id?room:c)};
@@ -178,7 +178,8 @@ export const rosterActions={
   remove(classId:string,studentId:string){modify(classId,(c,d)=>replace(d,{...c,students:c.students.filter(s=>s.id!==studentId)}));},
   award(classId:string,studentIds:string[],delta:number,detail='포인트 변경'){
     if(!Number.isSafeInteger(delta)||!delta||delta%10)throw new Error('0을 제외한 10의 배수를 입력해 주세요.');
-    modify(classId,(c,d)=>recordPoints(c,d,new Set(studentIds),delta,detail));
+    const next=modify(classId,(c,d)=>recordPoints(c,d,new Set(studentIds),delta,detail));
+    if(next&&delta>0&&typeof window!=='undefined'&&window.dispatchEvent)window.dispatchEvent(new CustomEvent('dodam:earned',{detail:next.events[next.events.length-1]}));
   },
   reset(classId:string){modify(classId,(c,d)=>recordPoints(c,d,new Set(c.students.map(s=>s.id)),null,'학급 전체 포인트 초기화'));},
   undo(classId:string){modify(classId,(c,d)=>{
@@ -188,7 +189,7 @@ export const rosterActions={
     return {...replace(d,{...c,students:c.students.map(s=>before.has(s.id)?{...s,points:before.get(s.id)!}:s)}),events:d.events.map(e=>e.id===last.id?{...e,undone:true}:e)};
   });},
   setRanges(classId:string,breaks:number[]){validateRanges(breaks);modify(classId,(c,d)=>replace(d,{...c,scoreRanges:[...breaks]}));},
-  privacy(classId:string,opts:Partial<Pick<Classroom,'hidePoints'|'hideRanks'>>){modify(classId,(c,d)=>replace(d,{...c,...opts}));},
+  privacy(classId:string,opts:Partial<Pick<Classroom,'hidePoints'|'hideRanks'|'hideLevels'|'levelSound'>>){modify(classId,(c,d)=>replace(d,{...c,...opts}));},
   lock(classId:string,studentId:string){updateStudent(classId,studentId,s=>({...s,locked:!s.locked}));},
   lockSlot(classId:string,studentId:string,slot:AvatarSlot){updateStudent(classId,studentId,s=>({...s,locks:s.locks.includes(slot)?s.locks.filter(k=>k!==slot):[...s.locks,slot]}));},
   randomize(classId:string,studentIds:string[]){modify(classId,(c,d)=>{
