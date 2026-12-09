@@ -36,7 +36,7 @@ function AwardDialog({request,close}:{request:AwardRequest;close:()=>void}){
  {!complete&&cls&&<><div className="rr-toolbar"><button onClick={()=>setSelected(new Set(cls.students.map(s=>s.id)))}>전체 선택</button><button onClick={()=>setSelected(new Set())}>선택 해제</button><strong>{valid.length}명 선택</strong></div>
  <div className="rr-picks">{cls.students.map(s=><button key={s.id} aria-pressed={selected.has(s.id)} onClick={()=>setSelected(old=>{const next=new Set(old);if(next.has(s.id))next.delete(s.id);else next.add(s.id);return next;})}>{s.number} · {s.name}</button>)}</div>
  {!cls.students.length&&<p>학급 관리에서 학생을 등록하세요.</p>}
- <footer><label>한 명당 <input type="number" min="10" step="10" value={points} onChange={e=>setPoints(e.target.value)}/> 점</label><button className="rr-primary" onClick={award} disabled={!valid.length}>선택 학생에게 지급</button></footer></>}
+ <footer><div className="rr-row" aria-label="지급 점수">{[10,20,50].map(n=><button type="button" key={n} aria-pressed={Number(points)===n} onClick={()=>setPoints(String(n))}>{n}점</button>)}</div><label>한 명당 <input type="number" min="10" step="10" value={points} onChange={e=>setPoints(e.target.value)}/> 점</label><button className="rr-primary" onClick={award} disabled={!valid.length}>선택 학생에게 지급</button></footer></>}
  <p role="status">{!cls?'대상 학급을 찾을 수 없습니다.':message}</p>
  </dialog>,root&&!(root instanceof HTMLIFrameElement)?root:document.body);
 }
