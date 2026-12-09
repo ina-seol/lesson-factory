@@ -28,7 +28,7 @@ function Portrait({value}:{value:AvatarConfig}){
   if(remote&&remote!==failed)return <span className="rr-portrait rr-maple-crop"><img loading="lazy" src={remote} referrerPolicy="no-referrer" draggable={false} alt="" onError={()=>setFailed(remote)}/></span>;
   return <img className="rr-portrait" src={src} draggable={false} alt=""/>;
 }
-const StudentCard=memo(function StudentCard({student,chosen,rank,room,manage,toggle,award,edit}:{student:Student;chosen:boolean;rank:number;room:Pick<Classroom,'hidePoints'|'hideRanks'|'hideLevels'>;manage:boolean;toggle:()=>void;award:(n:number)=>void;edit:()=>void}){
+const StudentCard=memo(function StudentCard({student,chosen,rank,room,manage,amount,toggle,award,edit}:{student:Student;chosen:boolean;rank:number;room:Pick<Classroom,'hidePoints'|'hideRanks'|'hideLevels'>;manage:boolean;amount:number;toggle:()=>void;award:(n:number)=>void;edit:()=>void}){
   const [zoom,setZoom]=useState(false);
   useEffect(()=>{if(zoom){const t=window.setTimeout(()=>setZoom(false),5000);return()=>window.clearTimeout(t);}},[zoom]);
   const g=growth(student.points);
@@ -56,7 +56,7 @@ const StudentCard=memo(function StudentCard({student,chosen,rank,room,manage,tog
       {!room.hideLevels&&<div className="growth-line"><span><i style={{width:(100*g.progress)+'%'}}/></span><small>{g.remaining?(room.hidePoints?'다음 레벨':g.remaining+' P 남음'):'MAX LEVEL'}</small></div>}
     </div>
     {zoom&&<Dialog label={student.name+' · 캐릭터'} close={()=>setZoom(false)}><div className="rr-face-large" onClick={()=>setZoom(false)}><Portrait value={student.avatar}/></div></Dialog>}
-    <div className="rr-cardbar"><button aria-label={student.name+' 10점 차감'} onClick={()=>award(-10)}>−10</button>{manage&&<button aria-label={student.name+' 학생 편집'} onClick={edit}>편집</button>}<button aria-label={student.name+' 10점 지급'} onClick={()=>award(10)}>+10</button></div>
+    <div className="rr-cardbar"><button aria-label={student.name+' 10점 차감'} onClick={()=>award(-10)}>−10</button>{manage&&<button aria-label={student.name+' 학생 편집'} onClick={edit}>편집</button>}<button aria-label={student.name+' '+amount+'점 지급'} onClick={()=>award(amount)}>+{amount}</button></div>
   </article>;
 });
 function Dialog({label,close,children}:{label:string;close:()=>void;children:ReactNode}){
@@ -105,6 +105,7 @@ export function Roster(){
 function ClassView({room}:{room:Classroom}){
   const state=useRoster(),[mode,setMode]=useState<'manage'|'board'>('manage');
   const [selected,setSelected]=useState<string[]>([]),[modal,setModal]=useState<Modal>(null),[editing,setEditing]=useState('');
+  const [amount,setAmount]=useState(10);
   const [delta,setDelta]=useState('20'),[message,setMessage]=useState(''),[error,setError]=useState('');
   const [page,setPage]=useState(0),[fullscreen,setFullscreen]=useState(false);
   const root=useRef<HTMLElement>(null),upload=useRef<HTMLInputElement>(null);
@@ -149,8 +150,8 @@ function ClassView({room}:{room:Classroom}){
       <button onClick={()=>setModal('history')}>포인트 기록</button><button onClick={()=>setModal('backup')}>백업 · 복원</button>
       <label>학급 캐릭터 스타일 <select value={room.style} onChange={e=>run(()=>actions.changeStyle(room.id,e.target.value as AvatarStyle),'잠금이 풀린 캐릭터의 스타일을 바꿨어요.')}>{avatarStyles.map(s=><option value={s.id} key={s.id}>{s.label}</option>)}</select></label>
       <button disabled={!sorted.some(s=>!s.locked)} onClick={()=>run(()=>actions.randomize(room.id,ids),'학급 캐릭터를 바꿨어요.')}>학급 전체 무작위</button></div>}
-    <div className="rr-bulk rr-row"><b>{chosen.length}명 선택</b><button disabled={!ids.length} onClick={()=>setSelected(ids)}>전체 선택</button><button disabled={!chosen.length} onClick={()=>setSelected([])}>선택 해제</button>
-      <span className="rr-divider"/><button className="rr-score" disabled={!chosen.length} onClick={()=>award(chosen,10)}>+10</button><button className="rr-score" disabled={!chosen.length} onClick={()=>award(chosen,-10)}>−10</button>
+    <div className="rr-bulk rr-row"><label>지급 점수 <select value={amount} onChange={e=>setAmount(Number(e.target.value))}>{[10,20,50].map(n=><option key={n} value={n}>{n}점</option>)}</select></label><b>{chosen.length}명 선택</b><button disabled={!ids.length} onClick={()=>setSelected(ids)}>전체 선택</button><button disabled={!chosen.length} onClick={()=>setSelected([])}>선택 해제</button>
+      <span className="rr-divider"/><button className="rr-score" disabled={!chosen.length} onClick={()=>award(chosen,amount)}>+{amount}</button><button className="rr-score" disabled={!chosen.length} onClick={()=>award(chosen,-10)}>−10</button>
       {manage&&<><input aria-label="직접 지정 포인트" type="number" step="10" value={delta} onChange={e=>setDelta(e.target.value)}/><button disabled={!chosen.length} onClick={()=>award(chosen,Number(delta))}>점수 적용</button>
       <button disabled={!chosen.some(id=>sorted.some(s=>s.id===id&&!s.locked))} onClick={()=>run(()=>actions.randomize(room.id,chosen),'선택한 캐릭터를 바꿨어요.')}>선택 무작위</button></>}
       <button disabled={!events.some(e=>!e.undone)} onClick={()=>run(()=>actions.undo(room.id),'마지막 포인트 변경을 취소했어요.')}>실행 취소</button>
@@ -158,7 +159,7 @@ function ClassView({room}:{room:Classroom}){
     {(rosterIssue()||error)&&!modal&&<p className="rr-error" role="alert">{error||rosterIssue()}</p>}
     {message&&!modal&&<div className="rr-toast" role="status">{message}</div>}
     {visible.length?<div className="rr-grid" ref={grid}>{visible.map(s=><StudentCard key={s.id} student={s} room={room} chosen={set.has(s.id)} rank={ranked.get(s.id)!} manage={manage}
-      toggle={()=>toggle(s.id)} award={n=>award([s.id],n)} edit={()=>{setEditing(s.id);setModal('student');}}/>)}</div>:
+      amount={amount} toggle={()=>toggle(s.id)} award={n=>award([s.id],n)} edit={()=>{setEditing(s.id);setModal('student');}}/>)}</div>:
       <div className="rr-empty"><h2>학생 명단을 등록하세요</h2><p>이름을 한 줄에 하나씩 붙여넣으면 번호와 캐릭터를 함께 배정합니다.</p><button onClick={()=>{setMode('manage');setModal('register');}}>학생 등록</button></div>}
     {modal&&<Dialog label={dialogTitle} close={close}>
       {error&&<p role="alert" className="rr-error">{error}</p>}{message&&<p role="status">{message}</p>}
